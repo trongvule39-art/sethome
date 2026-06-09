@@ -1,0 +1,80 @@
+local lp, rs = game:GetService("Players").LocalPlayer, game:GetService("RunService")
+local cg = game:GetService("CoreGui") or lp:WaitForChild("PlayerGui")
+local homes = {}
+
+if cg:FindFirstChild("TrongVuMultiHome") then cg.TrongVuMultiHome:Destroy() end
+
+local sg = Instance.new("ScreenGui", cg) sg.Name, sg.ResetOnSpawn = "TrongVuMultiHome", false
+local frame = Instance.new("Frame", sg)
+frame.Size, frame.Position, frame.BackgroundColor3, frame.BorderSizePixel, frame.Active, frame.Draggable = UDim2.new(0, 280, 0, 240), UDim2.new(0.1, 0, 0.4, 0), Color3.fromRGB(25, 25, 25), 2, true, true
+
+rs.RenderStepped:Connect(function() frame.BorderColor3 = Color3.fromHSV((tick() * 0.4) % 1, 1, 1) end)
+
+local title = Instance.new("TextLabel", frame)
+title.Size, title.BackgroundTransparency, title.Text, title.TextColor3, title.Font, title.TextSize = UDim2.new(1, 0, 0, 30), 1, "📌 TRONGVU CUSTOM HOME (XÓA ĐƯỢC)", Color3.fromRGB(255, 255, 255), Enum.Font.SourceSansBold, 13
+
+local scroll = Instance.new("ScrollingFrame", frame)
+scroll.Size, scroll.Position, scroll.BackgroundTransparency, scroll.BorderSizePixel, scroll.CanvasSize = UDim2.new(1, -10, 1, -85), UDim2.new(0, 5, 0, 35), 1, 0, UDim2.new(0, 0, 0, 0)
+local layout = Instance.new("UIListLayout", scroll) layout.Padding, layout.SortOrder = UDim.new(0, 5), Enum.SortOrder.LayoutOrder
+
+-- HÀM TẠO DÒNG HOME CÓ THÊM NÚT XÓA TRỰC TIẾP
+local function createHomeRow(uniqueId, cframe)
+    homes[uniqueId] = cframe
+
+    local row = Instance.new("Frame", scroll)
+    row.Size, row.BackgroundTransparency = UDim2.new(1, -10, 0, 35), 1
+    
+    -- 1. Ô ĐỔI TÊN
+    local nameBox = Instance.new("TextBox", row)
+    nameBox.Size, nameBox.BackgroundColor3, nameBox.Text, nameBox.TextColor3, nameBox.Font, nameBox.TextSize = UDim2.new(0, 80, 1, 0), Color3.fromRGB(45, 45, 45), "Home", Color3.fromRGB(255, 255, 50), Enum.Font.SourceSansBold, 12
+    nameBox.ClearTextOnFocus = false
+    
+    -- 2. NÚT DỊCH CHUYỂN (CLICK TRÁI ĐỂ ĐI, CLICK PHẢI ĐỂ CẬP NHẬT)
+    local tpBtn = Instance.new("TextButton", row)
+    tpBtn.Size, tpBtn.Position, tpBtn.BackgroundColor3, tpBtn.Text, tpBtn.TextColor3, tpBtn.Font, tpBtn.TextSize = UDim2.new(1, -120, 1, 0), UDim2.new(0, 85, 0, 0), Color3.fromRGB(0, 102, 204), "⚡ GO", Color3.fromRGB(255, 255, 255), Enum.Font.SourceSansBold, 12
+
+    nameBox.FocusLost:Connect(function()
+        if nameBox.Text == "" then nameBox.Text = "Home" end
+        tpBtn.Text = "⚡ " .. string.upper(nameBox.Text)
+    end)
+    tpBtn.Text = "⚡ " .. string.upper(nameBox.Text)
+
+    tpBtn.MouseButton1Click:Connect(function()
+        local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+        if hrp and homes[uniqueId] then hrp.CFrame = homes[uniqueId] end
+    end)
+
+    tpBtn.MouseButton2Click:Connect(function()
+        local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then 
+            homes[uniqueId] = hrp.CFrame
+            local oldText = tpBtn.Text tpBtn.Text = "✅ UPDATED!" tpBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+            task.delay(0.8, function() tpBtn.Text = oldText tpBtn.BackgroundColor3 = Color3.fromRGB(0, 102, 204) end)
+        end
+    end)
+
+    -- 3. NÚT XÓA (MÀU ĐỎ) - BẤM PHÁT MẤT LUÔN
+    local delBtn = Instance.new("TextButton", row)
+    delBtn.Size, delBtn.Position, delBtn.BackgroundColor3, delBtn.Text, delBtn.TextColor3, delBtn.Font, delBtn.TextSize = UDim2.new(0, 30, 1, 0), UDim2.new(1, -30, 0, 0), Color3.fromRGB(150, 0, 0), "❌", Color3.fromRGB(255, 255, 255), Enum.Font.SourceSansBold, 12
+
+    delBtn.MouseButton1Click:Connect(function()
+        homes[uniqueId] = nil -- Xóa tọa độ khỏi bộ nhớ
+        row:Destroy() -- Xóa phần tử UI này trên màn hình
+        task.wait(0.05)
+        scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10) -- Cập nhật lại khung cuộn
+    end)
+    
+    scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10)
+end
+
+-- NÚT TẠO CHÍNH
+local addBtn = Instance.new("TextButton", frame)
+addBtn.Size, addBtn.Position, addBtn.BackgroundColor3, addBtn.Text, addBtn.TextColor3, addBtn.Font, addBtn.TextSize = UDim2.new(1, -20, 0, 35), UDim2.new(0, 10, 1, -40), Color3.fromRGB(0, 150, 0), "➕ TẠO THÊM ĐIỂM HOME MỚI", Color3.fromRGB(255, 255, 255), Enum.Font.SourceSansBold, 13
+
+addBtn.MouseButton1Click:Connect(function()
+    local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        -- Dùng tick() làm ID duy nhất để khi xóa không bị trùng lặp hay lỗi hàng khác
+        createHomeRow(tostring(tick()), hrp.CFrame)
+    end
+end)
